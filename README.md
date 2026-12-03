@@ -62,6 +62,9 @@ historia/
 mysql -u root -p < database/schema.sql
 mysql -u root -p < database/seed.sql
 
+# 数据装载（CSV → 数据库，幂等，可重跑）
+python scripts/dataPrep/loadDb.py
+
 # 后端
 cd backend
 pip install -r requirements.txt
@@ -77,6 +80,8 @@ python scripts/dataPrep/exportCbdb.py
 ```
 
 后端读取环境变量 `DATABASE_URL`，默认 `mysql+pymysql://root@localhost:3306/historia?charset=utf8mb4`。
+本地无 MySQL 时可用 SQLite 验证：`DATABASE_URL=sqlite:////tmp/historia.db`，此时由
+`loadDb.py` 自动建表（模型不用 MySQL 专有类型，两种库通用）。
 
 ## 数据表
 
