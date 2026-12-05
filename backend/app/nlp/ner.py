@@ -1,4 +1,6 @@
-"""人物识别。第一版用 HanLP 预训练模型做推理，不训练。"""
+"""人物识别推理入口。模型由惰性运行时加载。"""
+
+from app.nlp.model_runtime import get_model_runtime
 
 
 def extract_entities(text: str) -> list[dict]:
@@ -6,4 +8,6 @@ def extract_entities(text: str) -> list[dict]:
 
     返回 [{"name": str, "start": int, "end": int}, ...]，下标为左闭右开。
     """
-    return []
+    if not text or not text.strip():
+        return []
+    return get_model_runtime().predict_entities(text)

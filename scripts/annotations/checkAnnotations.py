@@ -5,7 +5,7 @@
 2. 参与者表 person_id 全部存在于 person.csv
 3. 身份表覆盖人物无空缺（默认对照 person.csv 全部 374 人；分半提交时用
    --roster 限定范围，如 --roster .scratch/workload/first187.csv）
-4. 测试集句子与弱标注结果无交集（文件不存在或为空时视为通过并注明）
+4. 测试集句子与训练集无交集（文件不存在或为空时视为通过并注明）
 5. 每人身份数不超过 4 条
 
 用法：
@@ -101,25 +101,23 @@ def main() -> int:
             else:
                 print(f"[3] 身份表覆盖 {len(scope)}/{len(scope)}（{scope_name}），无空缺 —— PASS")
 
-    # 4. 测试集与弱标注隔离
+    # 4. 测试集与训练集隔离
     ts = load("testSet.csv")
-    weak = None
-    for name in ("weakLabels.csv", "weak_labels.csv"):
-        weak = load(name)
-        if weak is not None:
-            break
-    if not ts or not weak:
-        print("[4] 测试集或弱标注结果尚不存在/为空，无交集可查 —— PASS（待 C 阶段复验）")
+    train_path = ROOT / "data" / "training" / "trainSet.csv"
+    train = list(csv.DictReader(train_path.open(encoding="utf-8-sig"))) if train_path.exists() else None
+    if not ts or not train:
+        print("[4] 测试集或训练集尚不存在/为空，无交集可查 —— PASS（待复核）")
     else:
-        ts_sents = {r["sentence"].strip() for r in ts}
-        wkey = "sentence" if "sentence" in weak[0] else list(weak[0].keys())[1]
-        weak_sents = {r[wkey].strip() for r in weak}
-        inter = ts_sents & weak_sents
+        def text_of(row):
+            return (row.get("text") or row.get("sentence") or "").strip()
+        ts_sents = {text_of(r) for r in ts}
+        tr_sents = {text_of(r) for r in train}
+        inter = ts_sents & tr_sents
         if inter:
-            print(f"[4] 测试集与弱标注有 {len(inter)} 句交集 —— FAIL")
+            print(f"[4] 测试集与训练集有 {len(inter)} 句交集 —— FAIL")
             ok = False
         else:
-            print(f"[4] 测试集 {len(ts_sents)} 句与弱标注 {len(weak_sents)} 条无交集 —— PASS")
+            print(f"[4] 测试集 {len(ts_sents)} 段与训练集 {len(tr_sents)} 段无交集 —— PASS")
 
     # 5. 身份数上限 4 条
     from collections import Counter

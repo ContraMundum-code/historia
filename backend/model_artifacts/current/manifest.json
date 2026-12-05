@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "exported_at": "2026-12-05T04:16:15.801714+00:00",
+  "selection_rule": {
+    "ner": "highest validation strict-span F1",
+    "relation": "highest validation macro-F1"
+  },
+  "tasks": {
+    "ner": {
+      "method": "lora_qkv_r16",
+      "labels": [
+        "O",
+        "B-PER",
+        "I-PER"
+      ],
+      "rank": 16,
+      "alpha": 32,
+      "target_modules": [
+        "query",
+        "key",
+        "value"
+      ],
+      "max_length": 512,
+      "checkpoint": "ner.pt",
+      "sha256": "7b8fb74792a865b83712c6dd8f3ab77f45befc7a46294d2961d474103b61ab4d",
+      "dropout": 0.1
+    },
+    "relation": {
+      "method": "lora_qkv",
+      "labels": [
+        "无关系",
+        "合作",
+        "对立",
+        "师生",
+        "家族",
+        "朋友",
+        "君臣"
+      ],
+      "rank": 8,
+      "alpha": 16,
+      "target_modules": [
+        "query",
+        "key",
+        "value"
+      ],
+      "max_length": 512,
+      "markers": [
+        "[unused1]",
+        "[unused2]",
+        "[unused3]",
+        "[unused4]"
+      ],
+      "checkpoint": "relation.pt",
+      "sha256": "3cf08de3072bd3e1cac9c79f66d0eda27644872a5b7c084d2b574598437eb289",
+      "dropout": 0.1
+    }
+  },
+  "base_model": "SIKU-BERT/sikubert"
+}

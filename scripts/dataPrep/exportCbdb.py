@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""从 CBDB 离线库导出项目用的三张表，全过程写日志到 logs/。
+"""从 CBDB 离线库导出项目用的三张表，全过程写日志到 scripts/logs/。
 
 清洗规则
 --------
@@ -252,7 +252,7 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--db", type=Path, default=REPO_ROOT / "data/raw/cbdb_20261114.sqlite3")
     p.add_argument("--out", type=Path, default=REPO_ROOT / "data/dictionaries")
-    p.add_argument("--log-dir", type=Path, default=REPO_ROOT / "logs")
+    p.add_argument("--log-dir", type=Path, default=REPO_ROOT / "scripts" / "logs")
     p.add_argument("--quota", default="唐:120,宋:200,明:100",
                    help="各朝代保留人数，形如 唐:120,宋:200,明:100")
     args = p.parse_args()

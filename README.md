@@ -21,17 +21,21 @@ historia/
 │   │   └── nlp/         文本抽取模块
 │   ├── migrations/      数据库迁移
 │   └── run.py           开发入口
+├── modelTraining/       模型训练
+│   ├── modelTraining.ipynb  NER 与关系分类训练代码
+│   ├── README.md        模型、数据与运行说明
+│   └── data/            模型专用 train/dev/test 标注数据
 ├── data/
 │   ├── raw/             CBDB 离线库（不入库）
 │   ├── corpus/          330 篇本传正文与采集登记表
 │   ├── dictionaries/    人物、别名、关系、官职四张表
-│   └── annotations/     事件、参与者、身份、测试集四张标注表
+│   └── annotations/     事件、参与者、身份及历史测试集
 ├── database/            建表与初始化脚本
 ├── scripts/
 │   ├── dataPrep/        CBDB 导出
-│   └── corpus/          语料采集与抽取（一次性工具）
-├── docs/                设计与接口文档
-└── logs/                脚本运行日志（不入库）
+│   ├── corpus/          语料采集与抽取（一次性工具）
+│   └── logs/            数据脚本运行日志（不入库）
+└── docs/                设计与接口文档
 ```
 
 ## 数据现状
@@ -75,6 +79,12 @@ cd frontend
 npm install
 npm run dev
 
+# 模型训练
+# 用 Jupyter 打开 modelTraining/modelTraining.ipynb
+
+# 将验证集选出的 NER/RE checkpoint 导出给后端
+.venv/bin/python modelTraining/exportForBackend.py
+
 # 重新导出人物数据
 python scripts/dataPrep/exportCbdb.py
 ```
@@ -82,6 +92,11 @@ python scripts/dataPrep/exportCbdb.py
 后端读取环境变量 `DATABASE_URL`，默认 `mysql+pymysql://root@localhost:3306/historia?charset=utf8mb4`。
 本地无 MySQL 时可用 SQLite 验证：`DATABASE_URL=sqlite:////tmp/historia.db`，此时由
 `loadDb.py` 自动建表（模型不用 MySQL 专有类型，两种库通用）。
+
+NLP 接口默认从 `backend/model_artifacts/current/manifest.json` 惰性加载模型。可用
+`MODEL_INFERENCE_ENABLED=false` 暂停模型推理，用 `MODEL_DEVICE=cpu|mps|cuda|auto`
+选择设备，用 `MODEL_MANIFEST` 指向另一套已导出的模型包。继续训练后重新运行
+`modelTraining/exportForBackend.py` 即可替换当前模型，无需修改后端推理代码。
 
 ## 数据表
 
@@ -96,7 +111,7 @@ document、person_relation、event、event_participant、extraction_record。
 |---|---|
 | A | 前端与可视化 |
 | B | 后端与数据库 |
-| C | 文本处理与抽取 |
+| C | 模型训练与文本抽取 |
 
 ## 文档
 
@@ -105,4 +120,5 @@ document、person_relation、event、event_participant、extraction_record。
 - `docs/zhangcheng/` 系统设计与数据流、接口说明、标注规范、关系分类模型设计
 - `docs/huhao/` B 阶段前半段交付记录
 - `docs/wangyushan/` personC 语料采集、B 阶段后半段交付记录
+- `modelTraining/` 模型代码、训练数据与运行说明
 - `scripts/README.md` 脚本约定
