@@ -1,5 +1,4 @@
-import axios from 'axios'
+import { get } from './http.js'
 
-const http = axios.create({ baseURL: '/api/v1' })
-
-export default http
+/** params: person_id (optional), depth (1–3). No backend dynasty/type filters yet. */
+export const getGraph = (params = {}, options = {}) => get('/graph', params, options)

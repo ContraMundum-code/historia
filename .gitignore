@@ -37,3 +37,8 @@ modelTraining/runs/
 # 数据脚本运行日志
 scripts/logs/*.log
 !scripts/logs/.gitkeep
+
+# Frontend local environment and preview logs
+.env.local
+.env.*.local
+frontend/preview-server*.log

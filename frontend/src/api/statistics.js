@@ -1,5 +1,6 @@
-import axios from 'axios'
+import { get } from './http.js'
 
-const http = axios.create({ baseURL: '/api/v1' })
-
-export default http
+export const getOverview = (options = {}) => get('/statistics/overview', {}, options)
+export const getDynastyStatistics = (options = {}) => get('/statistics/dynasty', {}, options)
+export const getCategoryStatistics = (options = {}) => get('/statistics/category', {}, options)
+export const getRelationStatistics = (options = {}) => get('/statistics/relation', {}, options)
