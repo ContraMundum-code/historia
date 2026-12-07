@@ -34,6 +34,11 @@ modelTraining/runs/
 # 本地临时工作区（分工名单、底本缓存等中间产物）
 .scratch/
 
+# 本地开发与检查工具产物
+.codegraph/
+.playwright-cli/
+.visualizations/
+
 # 数据脚本运行日志
 scripts/logs/*.log
 !scripts/logs/.gitkeep

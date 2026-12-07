@@ -7,7 +7,7 @@ import LiveEvents from './views/LiveEvents.vue'
 import LiveMining from './views/LiveMining.vue'
 const eventsView=ref(null)
 const eventOrigin=ref(null)
-function openEvent(id){eventOrigin.value={page:page.value,y:window.scrollY};go(3);eventsView.value.openEvent(id)}
+async function openEvent(id){eventOrigin.value={page:page.value,y:window.scrollY};go(3);await nextTick();eventsView.value?.openEvent(id)}
 async function returnToPerson(){const origin=eventOrigin.value;if(!origin)return;page.value=origin.page;eventOrigin.value=null;await nextTick();window.scrollTo({top:origin.y,left:0,behavior:'instant'})}
 import LivePersonPreview from './views/LivePersonPreview.vue'
 const selectedId=ref(null)
@@ -22,9 +22,10 @@ function go(n){page.value=n;window.scrollTo(0,0)}
 <main>
 <section v-if="page===-1" class="homepage-art" aria-label="杏园雅集图首页背景"><img src="/assets/apricot-gathering.jpg" alt="杏园雅集图中的明代人物雅集"><div class="home-title"><h1>历史人物分析系统</h1><p>欲知大道，必先为史。</p></div></section>
 <KeepAlive><LiveOverview v-if="page===0" @person="openPerson"/></KeepAlive>
-<LivePersonPreview v-if="selectedId" v-show="page===1" :person-id="selectedId" @back="backToOverview" @person="openPerson" @event="openEvent"/><LivePeople v-show="page===1 && !selectedId" @event="openEvent"/>
-<LiveMining v-show="page===2"/>
-<LiveEvents ref="eventsView" v-show="page===3" :can-return="!!eventOrigin" @return-person="returnToPerson"/>
+<LivePersonPreview v-if="page===1 && selectedId" :person-id="selectedId" @back="backToOverview" @person="openPerson" @event="openEvent"/>
+<KeepAlive><LivePeople v-if="page===1 && !selectedId" @event="openEvent"/></KeepAlive>
+<KeepAlive><LiveMining v-if="page===2"/></KeepAlive>
+<KeepAlive><LiveEvents v-if="page===3" ref="eventsView" :can-return="!!eventOrigin" @return-person="returnToPerson"/></KeepAlive>
 </main></div>
 </template>
 <style>

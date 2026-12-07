@@ -24,12 +24,14 @@ historia/
 ├── modelTraining/       模型训练
 │   ├── modelTraining.ipynb  NER 与关系分类训练代码
 │   ├── README.md        模型、数据与运行说明
-│   └── data/            模型专用 train/dev/test 标注数据
+│   ├── data/            模型专用 train/dev/test 标注数据
+│   └── figures/         当前架构图、实验结果及历史图归档
 ├── data/
 │   ├── raw/             CBDB 离线库（不入库）
 │   ├── corpus/          330 篇本传正文与采集登记表
 │   ├── dictionaries/    人物、别名、关系、官职四张表
-│   └── annotations/     事件、参与者、身份及历史测试集
+│   ├── annotations/     事件、参与者、身份及历史测试集
+│   └── training/        早期训练与 smoke 结果（历史保留）
 ├── database/            建表与初始化脚本
 ├── scripts/
 │   ├── dataPrep/        CBDB 导出
@@ -37,6 +39,16 @@ historia/
 │   └── logs/            数据脚本运行日志（不入库）
 └── docs/                设计与接口文档
 ```
+
+### 目录边界
+
+- `data/` 保存项目语料、字典、人工标注和历史数据，不再存放当前模型的数据划分。
+- `modelTraining/data/` 是当前 NER/RE 实验唯一使用的 train/dev/test 数据目录；
+  `modelTraining/runs/` 是本地 checkpoint 与指标输出，不进入 Git。
+- `backend/model_artifacts/current/` 只保存验证集选出的部署模型及 manifest，供后端推理读取。
+- `.scratch/`、`.codegraph/`、`.playwright-cli/` 和 `.visualizations/` 都是本地中间产物，
+  不属于项目交付结构。
+- `modelTraining/figures/` 根目录保留当前正式图，`figures/archive/` 保存历史设计稿。
 
 ## 数据现状
 

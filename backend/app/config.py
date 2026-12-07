@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class Config:
+    MAX_CONTENT_LENGTH = 10 * 1024 * 1024
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         "DATABASE_URL", "mysql+pymysql://root@localhost:3306/historia?charset=utf8mb4"
     )

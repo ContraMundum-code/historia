@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { ref, onMounted, onBeforeUnmount, onActivated, watch } from 'vue'
 import * as echarts from 'echarts/core'
 import { BarChart, PieChart, GraphChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent, LegendComponent } from 'echarts/components'
@@ -17,6 +17,7 @@ onMounted(() => {
   observer = new ResizeObserver(() => chart?.resize())
   observer.observe(root.value)
 })
+onActivated(() => requestAnimationFrame(() => chart?.resize()))
 watch(() => props.option, option => chart?.setOption(option, true), { deep: true })
 onBeforeUnmount(() => { observer?.disconnect(); chart?.dispose() })
 </script>

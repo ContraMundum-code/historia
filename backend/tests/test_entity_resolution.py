@@ -89,6 +89,28 @@ class EntityResolutionTest(unittest.TestCase):
         self.assertEqual(result["resolution_status"], "unresolved_no_match")
         self.assertEqual(result["candidates"], [])
 
+    def test_short_name_coreference_resolves_to_nearby_full_name(self):
+        entities = [
+            {"name": "李白", "start": 0, "end": 2},
+            {"name": "白", "start": 8, "end": 9},
+        ]
+        result = resolve_entities("李白作诗，既而白复饮。", entities)
+        self.assertEqual(result[1]["person_id"], 1)
+        self.assertEqual(result[1]["canonical_name"], "李太白")
+        self.assertEqual(result[1]["resolution_status"], "resolved_coreference")
+
+    def test_short_name_coreference_does_not_force_ambiguous_anchor(self):
+        db.session.add(Person(person_id=5, name="杜白"))
+        db.session.commit()
+        entities = [
+            {"name": "李白", "start": 0, "end": 2},
+            {"name": "杜白", "start": 4, "end": 6},
+            {"name": "白", "start": 8, "end": 9},
+        ]
+        result = resolve_entities("李白与杜白同席，白复饮。", entities)
+        self.assertIsNone(result[2]["person_id"])
+        self.assertEqual(result[2]["resolution_status"], "unresolved_no_match")
+
     def test_route_resolves_entities_before_relation_extraction(self):
         captured = {}
 

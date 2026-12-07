@@ -13,6 +13,8 @@ from flask import current_app, has_app_context
 from peft import LoraConfig, TaskType, get_peft_model, set_peft_model_state_dict
 from transformers import AutoModel, AutoTokenizer
 
+from app.nlp.preprocessing import sentence_chunks, sentence_spans
+
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_MANIFEST = ROOT / "backend/model_artifacts/current/manifest.json"
@@ -99,17 +101,22 @@ class ModelRuntime:
         if not self.cache_dir:
             return None
         repository = self.manifest["base_model"].replace("/", "--")
-        repository_dir = Path(self.cache_dir) / "hub" / f"models--{repository}"
-        reference = repository_dir / "refs" / "main"
-        if not reference.exists():
-            return None
-        revision = reference.read_text(encoding="utf-8").strip()
-        snapshot = repository_dir / "snapshots" / revision
-        has_weights = (snapshot / "model.safetensors").exists() or (
-            snapshot / "pytorch_model.bin"
-        ).exists()
-        if (snapshot / "config.json").exists() and (snapshot / "vocab.txt").exists() and has_weights:
-            return str(snapshot)
+        cache_root = Path(self.cache_dir)
+        # huggingface_hub has used both <HF_HOME>/hub and <cache_dir> directly.
+        for repository_dir in (
+            cache_root / "hub" / f"models--{repository}",
+            cache_root / f"models--{repository}",
+        ):
+            reference = repository_dir / "refs" / "main"
+            if not reference.exists():
+                continue
+            revision = reference.read_text(encoding="utf-8").strip()
+            snapshot = repository_dir / "snapshots" / revision
+            has_weights = (snapshot / "model.safetensors").exists() or (
+                snapshot / "pytorch_model.bin"
+            ).exists()
+            if (snapshot / "config.json").exists() and (snapshot / "vocab.txt").exists() and has_weights:
+                return str(snapshot)
         return None
 
     def _checkpoint(self, task: str) -> tuple[dict, dict]:
@@ -182,55 +189,86 @@ class ModelRuntime:
         with self._lock:
             self._load_ner()
             specification = self.manifest["tasks"]["ner"]
-            encoded = self._ner_tokenizer(
+            spans = sentence_spans(text)
+            token_lengths = [
+                len(self._ner_tokenizer(text[start:end], add_special_tokens=False)["input_ids"])
+                for start, end in spans
+            ]
+            chunks = sentence_chunks(
                 text,
+                token_lengths,
+                max_tokens=max(1, specification["max_length"] - 2),
+                overlap_sentences=1,
+            )
+            if not chunks:
+                return []
+            encoded = self._ner_tokenizer(
+                [chunk["text"] for chunk in chunks],
                 truncation=True,
                 max_length=specification["max_length"],
+                stride=min(64, specification["max_length"] // 4),
+                return_overflowing_tokens=True,
+                padding=True,
                 add_special_tokens=True,
                 return_offsets_mapping=True,
                 return_tensors="pt",
             )
-            offsets = encoded.pop("offset_mapping")[0].tolist()
+            offsets_by_chunk = encoded.pop("offset_mapping").tolist()
+            sample_mapping = encoded.pop("overflow_to_sample_mapping").tolist()
             inputs = {
                 key: encoded[key].to(self.device)
                 for key in ("input_ids", "attention_mask")
             }
-            logits = self._ner_model(**inputs)[0]
-            probabilities = torch.softmax(logits, dim=-1)
-            label_ids = logits.argmax(-1).tolist()
+            logits_by_chunk = self._ner_model(**inputs)
+            probabilities_by_chunk = torch.softmax(logits_by_chunk, dim=-1)
+            label_ids_by_chunk = logits_by_chunk.argmax(-1).tolist()
             labels = specification["labels"]
 
             entities = []
-            current = None
-            for index, ((start, end), label_id) in enumerate(zip(offsets, label_ids)):
-                label = labels[label_id] if start != end else "O"
-                if label == "B-PER":
-                    if current:
+            for window_index, (offsets, label_ids) in enumerate(
+                zip(offsets_by_chunk, label_ids_by_chunk)
+            ):
+                chunk_start = chunks[sample_mapping[window_index]]["start"]
+                current = None
+                probabilities = probabilities_by_chunk[window_index]
+                for token_index, ((start, end), label_id) in enumerate(zip(offsets, label_ids)):
+                    if start != end:
+                        start += chunk_start
+                        end += chunk_start
+                    label = labels[label_id] if start != end else "O"
+                    if label == "B-PER":
+                        if current:
+                            entities.append(current)
+                        current = {
+                            "start": start,
+                            "end": end,
+                            "token_confidences": [
+                                float(probabilities[token_index, label_id].item())
+                            ],
+                        }
+                    elif label == "I-PER" and current:
+                        current["end"] = end
+                        current["token_confidences"].append(
+                            float(probabilities[token_index, label_id].item())
+                        )
+                    elif current:
                         entities.append(current)
-                    current = {
-                        "start": start,
-                        "end": end,
-                        "token_confidences": [float(probabilities[index, label_id].item())],
-                    }
-                elif label == "I-PER" and current:
-                    current["end"] = end
-                    current["token_confidences"].append(
-                        float(probabilities[index, label_id].item())
-                    )
-                elif current:
+                        current = None
+                if current:
                     entities.append(current)
-                    current = None
-            if current:
-                entities.append(current)
 
-            output = []
+            # Overlapping windows can report the same span. Keep its strongest copy.
+            output_by_span = {}
             for entity in entities:
                 confidences = entity.pop("token_confidences")
                 entity["name"] = text[entity["start"]:entity["end"]]
                 entity["type"] = "PER"
                 entity["ner_confidence"] = round(sum(confidences) / len(confidences), 4)
-                output.append(entity)
-            return output
+                key = (entity["start"], entity["end"], entity["name"])
+                previous = output_by_span.get(key)
+                if previous is None or entity["ner_confidence"] > previous["ner_confidence"]:
+                    output_by_span[key] = entity
+            return sorted(output_by_span.values(), key=lambda item: (item["start"], item["end"]))
 
     @torch.inference_mode()
     def predict_relation(self, text: str, entity_a: dict, entity_b: dict) -> dict | None:

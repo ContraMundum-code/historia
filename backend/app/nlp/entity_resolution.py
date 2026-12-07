@@ -19,6 +19,7 @@ from app.models import Person, PersonAlias, PersonRelation
 DEFAULT_SCORE_THRESHOLD = 0.65
 DEFAULT_MARGIN_THRESHOLD = 0.12
 MAX_CANDIDATES = 8
+COREFERENCE_MAX_DISTANCE = 180
 
 
 @dataclass
@@ -227,5 +228,46 @@ def resolve_entities(
             candidates=[_candidate_payload(candidate) for candidate in candidates],
         )
         resolved.append(output)
+
+    # 史传常在全名出现后省略姓氏，如“朱熹……熹曰”。只在附近存在
+    # 唯一的规范名后缀匹配时回指，多个候选时仍保持未决。
+    anchors_by_person = defaultdict(list)
+    for item in resolved:
+        if item.get("person_id") is not None:
+            anchors_by_person[item["person_id"]].append(item)
+
+    for item in resolved:
+        mention = (item.get("name") or "").strip()
+        if item.get("resolution_status") != "unresolved_no_match" or not (1 <= len(mention) <= 2):
+            continue
+        position = item.get("start")
+        matches = []
+        for person_id, anchors in anchors_by_person.items():
+            canonical_name = anchors[0].get("canonical_name") or ""
+            if canonical_name == mention or not canonical_name.endswith(mention):
+                continue
+            distances = [
+                abs(position - anchor.get("start"))
+                for anchor in anchors
+                if isinstance(position, int) and isinstance(anchor.get("start"), int)
+            ]
+            if distances and min(distances) <= COREFERENCE_MAX_DISTANCE:
+                matches.append((person_id, canonical_name, min(distances), anchors[0]))
+        if len(matches) != 1:
+            continue
+        person_id, canonical_name, distance, anchor = matches[0]
+        candidate = dict(anchor.get("candidates", [{}])[0])
+        candidate["score"] = 0.85
+        candidate["matched_by"] = sorted(
+            set(candidate.get("matched_by", [])) | {"context_coreference"}
+        )
+        candidate["evidence"] = [f"附近全名:{canonical_name}", f"字符距离:{distance}"]
+        item.update(
+            person_id=person_id,
+            canonical_name=canonical_name,
+            resolution_status="resolved_coreference",
+            resolution_confidence=0.85,
+            candidates=[candidate],
+        )
 
     return resolved
