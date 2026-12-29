@@ -35,8 +35,8 @@
 | POST | `/api/v1/qa/ask` | 请求体 `{"question": "..."}`；返回 `{question, engine, intent, persons, answer, evidence}`；问题为空或超过 500 字返回 400 |
 | GET | `/api/v1/qa/health` | 返回 `{"llm_configured": true/false}`，前端据此展示当前引擎状态 |
 
-前端：`/qa` 路由（`views/SmartQA.vue`），展示答案、意图标签与证据列表，
-并在页面头部标注当前是“大模型引擎”还是“本地规则引擎”。
+前端：主导航第 5 个标签「图谱智能问答」（`views/LiveQA.vue`），展示答案、
+意图标签与证据列表，并在页面顶部标注当前是“大模型引擎”还是“本地规则引擎”。
 
 ## 大模型接入
 
@@ -57,7 +57,7 @@ OpenAI 兼容接口，只依赖 Python 标准库，不新增第三方依赖：
 | `backend/app/services/llm_client.py` | OpenAI 兼容 chat/completions 客户端 |
 | `backend/app/services/qa_service.py` | 对齐、意图、取证、答案生成主链路 |
 | `backend/app/routes/qa.py` | `/qa/ask`、`/qa/health` 路由 |
-| `frontend/src/views/SmartQA.vue` | 问答页 |
+| `frontend/src/views/LiveQA.vue` | 问答标签页 |
 | `frontend/src/api/qa.js` | 接口封装 |
 
 ## 验证

@@ -1,3 +1,4 @@
-<template>
-  <router-view />
-</template>
+<script setup>
+import SimplePrototype from './SimplePrototype.vue'
+</script>
+<template><SimplePrototype /></template>

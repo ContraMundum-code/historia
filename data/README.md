@@ -5,7 +5,8 @@
 | raw/ | CBDB 离线库与下载说明，不入库 |
 | corpus/ | 按人切好的本传正文与采集登记表 |
 | dictionaries/ | 人物表、别名表、关系表、官职表 |
-| annotations/ | 事件、参与者、身份、测试集四张标注表 |
+| annotations/ | 事件、参与者、身份及历史测试集标注表 |
+| training/ | 早期训练段、关系标注汇总与 smoke 结果（历史保留） |
 
 原始语料体积较大，已在 .gitignore 中排除，只保留目录。CBDB 原始库 561 MB 不入库，
 所需的官职、关系、别名已分别导出成小体积 CSV 放在 `dictionaries/`，克隆仓库即可使用。
@@ -28,6 +29,13 @@
 
 朝代分布：宋 190、唐 92、明 92。字段齐全度：字 97%、号 64%、籍贯 99%、生卒 100%。
 平均度数 7.6，度数不小于 10 的有 86 人。关系类型：师生 450、家族 331、合作 261、朋友 264、对立 100、君臣 20。
+
+## annotations/ 标注结果
+
+`event.csv`、`eventParticipant.csv` 和 `personCategory.csv` 是两位标注成员合并后的正式主表；
+`testSet.csv` 是历史关系测试集。事件证据、批次增量、问题复核、身份复核和后半组对账等
+过程记录统一保存在 `annotationAudit.csv`，通过 `record_type` 与 `source_batch` 区分用途和批次。
+
 ## corpus/ 本传正文
 
 由 `scripts/corpus/02_extractBiographies.py` 从维基文库的宋史、明史、旧唐书、新唐书中
@@ -35,6 +43,10 @@
 `person_id` 对齐。`manifest.csv` 记录书名、卷次、匹配方式、字数与状态。
 
 全部 330 篇正文与文件名统一为简体，UTF-8 无 BOM。`dictionaries/` 四张表与 `corpus/` 四张登记表的文字字段同为简体。
+
+C 任务扩充后，各人 TXT 末尾追加了同朝正史、宋元学案、明儒学案中的相关段落，每段以
+`【出处】书名/卷次` 标记；追加明细见 `corpus/expansion.csv`。`manifest.csv` 保留原文
+字数与原始出处，未合并追加段的字数。
 
 名录共 374 人，按 person_id 排序切成三段：personA 13–10259、personB 10289–32540、
 personC 32593–189264。三段共 374 人均已处理，330 人取得原文，44 人的未采得原因见 missing.csv。
@@ -69,3 +81,12 @@ personC 段新增 103 篇，其中 5 篇取维基文库、93 篇取汉川草庐�
 逐条记录所查底本与原因，未将“未检出”等同于“所有古籍均无传”。短附传、姓名异体、
 字号差异及底本纪年疑点保留在 manifest.csv 的 note 中。详细范围、来源和检查见
 [personC 采集记录](../docs/wangyushan/personC_corpus.md)。
+
+模型专用的 NER/RE 训练、验证和测试数据已迁入 `modelTraining/data/`，不再放在本目录。
+
+## training/ 历史数据
+
+`training/` 保留项目早期形成的 `trainSet.csv`、`trainAnnotatedAll.csv` 和冻结编码器
+smoke 指标，便于追溯标注过程和旧实验。这些文件不再作为当前 notebook 的默认训练输入，
+也不要与 `modelTraining/data/train`、`dev`、`test` 三个正式划分混用。当前模型训练、选模和
+最终评测的数据说明以 [`modelTraining/data/README.md`](../modelTraining/data/README.md) 为准。

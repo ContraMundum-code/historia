@@ -1,5 +1,10 @@
-import axios from 'axios'
+import { get, http, idPath } from './http.js'
 
-const http = axios.create({ baseURL: '/api/v1' })
-
-export default http
+export const getDocuments = (params = {}, options = {}) => get('/documents', params, options)
+export const getDocument = (id, options = {}) => get(`/documents/${idPath(id)}`, {}, options)
+export const previewDocument = (file, options = {}) => {
+  const form = new FormData()
+  form.append('file', file)
+  return http.post('/documents/preview', form, {timeout:60000,...options})
+}
+export const createDocument = (payload, options = {}) => http.post('/documents', payload, options)

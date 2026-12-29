@@ -1,10 +1,15 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
-export default defineConfig({
-  plugins: [vue()],
-  server: {
-    // 开发环境将 API 请求代理到 Flask 后端
-    proxy: { '/api': 'http://localhost:5000' }
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  return {
+    plugins: [vue()],
+    server: {
+      host: '127.0.0.1', port: 5173, strictPort: true,
+      proxy: {
+        '/api': { target: env.API_PROXY_TARGET || 'http://127.0.0.1:5000', changeOrigin: true },
+      },
+    },
   }
 })
