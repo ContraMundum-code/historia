@@ -90,6 +90,14 @@ python scripts/dataPrep/exportCbdb.py
 dynasty、person、person_alias、person_category、person_category_mapping、
 document、person_relation、event、event_participant、extraction_record。
 
+## AI 下游应用：图谱智能问答
+
+在结构化知识图谱之上提供自然语言问答（`/qa` 页面，`POST /api/v1/qa/ask`）：
+大模型负责意图解析与答案生成，图谱负责取证，答案逐条可回溯到原文证据与出处；
+未配置大模型时自动回退到本地规则引擎。环境变量 `HISTORIA_LLM_BASE_URL` /
+`HISTORIA_LLM_API_KEY` / `HISTORIA_LLM_MODEL` 接入任意 OpenAI 兼容服务，
+详见 `docs/huhao/aiQa.md`。
+
 ## 分工
 
 | 成员 | 方向 |
