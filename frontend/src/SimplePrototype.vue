@@ -5,6 +5,7 @@ import LiveOverview from './views/LiveOverview.vue'
 import LivePeople from './views/LivePeople.vue'
 import LiveEvents from './views/LiveEvents.vue'
 import LiveMining from './views/LiveMining.vue'
+import LiveQA from './views/LiveQA.vue'
 const eventsView=ref(null)
 const eventOrigin=ref(null)
 async function openEvent(id){eventOrigin.value={page:page.value,y:window.scrollY};go(3);await nextTick();eventsView.value?.openEvent(id)}
@@ -14,7 +15,7 @@ const selectedId=ref(null)
 let overviewPosition=0
 function openPerson(id){if(page.value===0)overviewPosition=window.scrollY;selectedId.value=Number(id);go(1)}
 async function backToOverview(){selectedId.value=null;page.value=0;await nextTick();window.scrollTo({top:overviewPosition,left:0,behavior:'instant'})}
-const nav=['数据总览','历史人物检索与画像','文本挖掘工作台','历史事件分析'],page=ref(-1)
+const nav=['数据总览','历史人物检索与画像','文本挖掘工作台','历史事件分析','图谱智能问答'],page=ref(-1)
 function go(n){page.value=n;window.scrollTo(0,0)}
 </script>
 <template><div :class="{'homepage':page===-1}">
@@ -26,6 +27,7 @@ function go(n){page.value=n;window.scrollTo(0,0)}
 <KeepAlive><LivePeople v-if="page===1 && !selectedId" @event="openEvent"/></KeepAlive>
 <KeepAlive><LiveMining v-if="page===2"/></KeepAlive>
 <KeepAlive><LiveEvents v-if="page===3" ref="eventsView" :can-return="!!eventOrigin" @return-person="returnToPerson"/></KeepAlive>
+<KeepAlive><LiveQA v-if="page===4"/></KeepAlive>
 </main></div>
 </template>
 <style>

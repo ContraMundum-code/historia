@@ -18,8 +18,10 @@ def create_app(config_object="app.config.Config"):
     from app.routes.statistics import statistics_bp
     from app.routes.document import document_bp
     from app.routes.event import event_bp
+    from app.routes.qa import qa_bp
 
-    for bp in (person_bp, graph_bp, nlp_bp, statistics_bp, document_bp, event_bp):
+    for bp in (person_bp, graph_bp, nlp_bp, statistics_bp, document_bp, event_bp,
+               qa_bp):
         app.register_blueprint(bp, url_prefix="/api/v1")
 
     @app.after_request
